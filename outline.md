@@ -102,10 +102,9 @@ While hallucinations were common in the first LLMs, today's systems perform what
 
 Create the following animation:
 
--   On the left, place one instance of the Admin image.
--   On the right, place one instance of the AI image.
--   Have the Admin ask the AI the question, "How many students enrolled last year?". The question should appear on above an arrow going from the Admin to the AI.
--   Have the AI respond to the Admin with the answer, "1000". The response should appear as an arrow going from the AI to the Admin.
+-   On the left, place the enrollment list.
+-   In the center, place a program named `len`.
+-   Show the enrollment list being fed into the program `len` and then the program producing the answer "1000" to the right. When complete, it should look like a typical image of a program being fed inputs and producing an output.
 -   The animation should continually loop.
 
 ## Bottom 20% (Actual Text)
@@ -126,7 +125,7 @@ The animation should continually loop.
 
 ## Bottom 20% (Actual Text)
 
-If we're using an AI that performs reasoning isn't hallucinating a number, there must be something else happening that causes different administrators to get different answers from this AI. Let's dig deeper into how the AI works.
+If an AI that performs reasoning isn't hallucinating a number, there must be something else happening that causes different administrators to get different answers from this AI. Let's dig deeper into how the AI works.
 
 
 # Slide: Different Prompts?

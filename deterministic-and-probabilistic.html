@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Understanding AI in Everyday Life: Deterministic and Probabilistic Programs</title>
+
+<!-- ===========================================================
+     FONTS
+     Cormorant Garamond = display, Source Serif 4 = body,
+     Courier Prime = code (e.g., len(enrollment_list)).
+     =========================================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;family=Courier+Prime:wght@400;700&amp;display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================================
+   THEME (Paper & Ink)
+   Change these variables to restyle the whole deck.
+   =========================================================== */
+:root {
+    --stage-bg: #e9e5dd;          /* letterbox color around the slide */
+    --slide-bg: #faf9f7;          /* warm paper */
+    --ink: #1a1a1a;               /* text + characters */
+    --muted: #6b645b;
+    --crimson: #c41e3a;           /* accent: answers, numbers, rules */
+    --rule: #d8d2c7;
+    --card: #ffffff;
+
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-body: 'Source Serif 4', Georgia, serif;
+    --font-code: 'Courier Prime', 'Courier New', monospace;
+
+    --ease: cubic-bezier(.16, 1, .3, 1);
+    --ease-draw: cubic-bezier(.65, 0, .35, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES (viewport-base.css)
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+    display: block; visibility: hidden; opacity: 0; pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important; visibility: visible !important;
+        opacity: 1 !important; pointer-events: auto !important;
+        width: 1920px; height: 1080px; break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================================
+   PAPER TEXTURE (subtle grain + warm vignette on every slide)
+   =========================================================== */
+.slide::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(196, 30, 58, .045), transparent 55%),
+        radial-gradient(ellipse at 100% 100%, rgba(107, 100, 91, .06), transparent 50%),
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .012) 3px 4px);
+}
+.slide > * { position: relative; z-index: 1; }
+
+/* ===========================================================
+   80 / 20 LAYOUT
+   .top    = upper 80% (864px): heading + story/animation
+   .cap    = lower 20% (216px): editable explanatory caption
+   Long captions shrink slightly, then grow upward (see fitCaptions in JS).
+   =========================================================== */
+.top { position: absolute; left: 0; top: 0; width: 1920px; height: 864px; }
+.cap {
+    position: absolute; left: 140px; right: 140px; bottom: 0; height: 216px;
+    border-top: 1px solid var(--ink);
+    display: flex; align-items: center; gap: 56px;
+    padding: 18px 0 14px;
+    background: var(--slide-bg);
+}
+.cap::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; border-top: 1px solid var(--rule); }
+.cap.tall { height: 300px; }
+.caption { font: 400 30px/1.48 var(--font-body); color: var(--ink); max-height: 100%; overflow: hidden; }
+.caption p + p { margin-top: .5em; }
+/* Captions never animate their own properties; this keeps the reduced-motion
+   rule from tweening font-size while fitCaptions() measures. */
+.caption, .caption * { transition: none !important; }
+.caption em { font-style: italic; color: var(--crimson); }
+.caption code, .code { font-family: var(--font-code); font-size: .92em; background: rgba(196, 30, 58, .07); padding: 0 .25em; border-radius: 3px; }
+.cap-label { font: 600 18px/1 var(--font-body); letter-spacing: .26em; text-transform: uppercase; color: var(--crimson); white-space: nowrap; }
+kbd { font: 600 .8em var(--font-body); border: 1px solid var(--rule); border-bottom-width: 3px; border-radius: 6px; padding: 1px 10px; background: #fff; }
+
+/* Slide heading: small crimson number + display title */
+.slide-head { position: absolute; left: 140px; top: 70px; display: flex; align-items: baseline; gap: 28px; }
+.slide-head .num { font: 600 22px/1 var(--font-body); letter-spacing: .22em; color: var(--crimson); }
+.slide-head h2 { font: 600 76px/1 var(--font-display); color: var(--ink); letter-spacing: -.005em; }
+
+/* ===========================================================
+   ENTRANCE ANIMATIONS (run each time a slide becomes active)
+   =========================================================== */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .d1 { transition-delay: .08s; } .slide.visible .d2 { transition-delay: .2s; }
+.slide.visible .d3 { transition-delay: .32s; } .slide.visible .d4 { transition-delay: .44s; }
+.slide.visible .d5 { transition-delay: .56s; } .slide.visible .d6 { transition-delay: .68s; }
+.slide.visible .d7 { transition-delay: .8s; }
+
+/* ===========================================================
+   SLIDE 1 — TITLE
+   =========================================================== */
+.title-top { padding: 110px 140px 0; }
+.kicker { font: 600 22px/1 var(--font-body); letter-spacing: .28em; text-transform: uppercase; color: var(--crimson); }
+.title-top h1 { font: 600 150px/.95 var(--font-display); color: var(--ink); margin-top: 40px; max-width: 1120px; letter-spacing: -.01em; }
+.title-top h1 em { font-style: italic; font-weight: 500; color: var(--crimson); }
+.title-rule { width: 180px; height: 3px; background: var(--crimson); margin: 52px 0 40px; }
+.title-top .sub { font: italic 500 50px/1.2 var(--font-display); color: var(--ink); }
+.title-top .byline { font: 400 30px/1.4 var(--font-body); color: var(--muted); margin-top: 22px; }
+.title-top .date { font: 600 20px/1 var(--font-body); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 34px; }
+.title-scene { position: absolute; right: 150px; top: 190px; width: 560px; height: 560px; }
+.title-scene .fig { position: absolute; bottom: 60px; width: 200px; height: 280px; color: var(--ink); }
+.title-scene .fig.l { left: 0; } .title-scene .fig.r { right: 0; }
+.title-scene .tq {
+    position: absolute; left: 150px; top: 150px; width: 260px; text-align: center;
+    font: italic 500 34px/1.1 var(--font-display); color: var(--crimson); opacity: 0;
+}
+.title-scene .tarrow { position: absolute; left: 190px; top: 220px; width: 180px; height: 2px; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+.title-scene .tarrow::after { content: ""; position: absolute; right: -2px; top: -7px; border-left: 14px solid var(--ink); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+.slide.visible .title-scene .tq { animation: tq 4s 1.2s infinite; }
+.slide.visible .title-scene .tarrow { animation: tarr 4s 1.2s infinite; }
+@keyframes tarr { 0% { transform: scaleX(0); } 20%, 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .slide.visible .title-scene .tq, .slide.visible .title-scene .tarrow { animation: none; opacity: 1; transform: none; }
+}
+@keyframes tq { 0%, 10% { opacity: 0; transform: translateY(8px); } 25%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* ===========================================================
+   SLIDE 2 — QUESTIONS (numbered list with crimson numerals)
+   =========================================================== */
+.q-list { position: absolute; left: 140px; right: 140px; top: 200px; list-style: none; counter-reset: q; }
+.q-list li {
+    counter-increment: q; display: grid; grid-template-columns: 90px 1fr; align-items: baseline;
+    padding: 22px 0 20px; border-bottom: 1px solid var(--rule);
+}
+.q-list li::before { content: counter(q); font: italic 600 64px/1 var(--font-display); color: var(--crimson); }
+.q-list .q-text { font: 400 34px/1.35 var(--font-body); color: var(--ink); }
+
+/* ===========================================================
+   ANIMATED SCENES (slides 3–10, 12)
+   A scene is a 1640×580 box. JS draws characters/arrows into an SVG
+   and places HTML labels/bubbles on top using the same coordinates.
+   =========================================================== */
+.scene { position: absolute; left: 140px; top: 214px; width: 1640px; height: 580px; }
+.scene > svg.layer { position: absolute; inset: 0; width: 1640px; height: 580px; overflow: visible; }
+.scene .fig { color: var(--ink); }
+
+/* Appearing parts (DB, list) */
+.scene .appear { opacity: 0; transform: translateY(10px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.scene .appear.on { opacity: 1; transform: none; }
+
+/* Arrows: line draws via stroke-dashoffset, head pops in at the end */
+.scene .arrow .ln { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .8s var(--ease-draw); }
+.scene .arrow .hd { opacity: 0; transition: opacity .15s .72s; }
+.scene .arrow.on .ln { stroke-dashoffset: 0; }
+.scene .arrow.on .hd { opacity: 1; }
+.scene .arrow.q .ln { stroke: var(--ink); } .scene .arrow.q .hd { fill: var(--ink); }
+.scene .arrow.a .ln { stroke: var(--crimson); } .scene .arrow.a .hd { fill: var(--crimson); }
+.scene .arrow.t .ln { stroke: var(--muted); stroke-dasharray: 1; } .scene .arrow.t .hd { fill: var(--muted); }
+
+/* Labels riding the arrows */
+.scene .lbl { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .5s .3s; white-space: nowrap; }
+.scene .lbl.on { opacity: 1; }
+.scene .lbl.q { font: italic 500 32px/1.15 var(--font-display); color: var(--ink); }
+.scene .lbl.q.wrap { white-space: normal; text-align: center; }
+.scene .lbl.a { font: 700 46px/1 var(--font-display); color: var(--crimson); }
+.scene .lbl.t { font: 700 24px/1 var(--font-code); color: var(--ink); }
+.scene.triple { top: 196px; height: 560px; }
+.scene.triple .lbl.q { font-size: 28px; }
+.scene.triple .lbl.a { font-size: 40px; }
+
+/* Thought bubble: paper ellipse + three trailing circles */
+.scene .bubble { position: absolute; opacity: 0; transform: scale(.85); transform-origin: 0% 100%; transition: opacity .45s var(--ease), transform .45s var(--ease); }
+.scene .bubble.on { opacity: 1; transform: none; }
+.scene .bubble .cloud {
+    position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--card);
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12%;
+    box-shadow: 0 6px 0 rgba(26, 26, 26, .06);
+}
+.scene .bubble .txt { font: italic 600 34px/1.2 var(--font-display); color: var(--ink); }
+.scene .bubble.long .txt { font: italic 500 26px/1.22 var(--font-display); }
+.scene .bubble .dot { position: absolute; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--card); opacity: 0; transition: opacity .2s; }
+.scene .bubble.on .dot { opacity: 1; }
+.scene .bubble.on .dot:nth-of-type(1) { transition-delay: 0s; }
+.scene .bubble.on .dot:nth-of-type(2) { transition-delay: .08s; }
+.scene .bubble.on .dot:nth-of-type(3) { transition-delay: .16s; }
+/* "thinking" ellipsis for the empty bubble */
+.scene .think i { display: inline-block; width: 14px; height: 14px; margin: 0 7px; border-radius: 50%; background: var(--ink); animation: think 1.2s infinite ease-in-out; }
+.scene .think i:nth-child(2) { animation-delay: .15s; } .scene .think i:nth-child(3) { animation-delay: .3s; }
+@keyframes think { 0%, 100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-6px); } }
+
+/* ===========================================================
+   SLIDE 7 — PROGRAM DIAGRAM (input list → len → output)
+   =========================================================== */
+.scene .prog {
+    position: absolute; background: var(--ink); color: #fff; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 8px 8px 0 rgba(26, 26, 26, .12); transition: transform .3s var(--ease);
+}
+.scene .prog .ptag { font: 600 16px/1 var(--font-body); letter-spacing: .26em; text-transform: uppercase; color: rgba(255, 255, 255, .55); margin-bottom: 14px; }
+.scene .prog .pname { font: 700 84px/1 var(--font-code); }
+.scene .prog .busy { height: 22px; margin-top: 18px; opacity: 0; transition: opacity .3s; }
+.scene .prog.running .busy { opacity: 1; }
+.scene .prog .busy i { display: inline-block; width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: #fff; animation: think 1s infinite ease-in-out; }
+.scene .prog .busy i:nth-child(2) { animation-delay: .15s; } .scene .prog .busy i:nth-child(3) { animation-delay: .3s; }
+.scene .prog.running { transform: scale(1.03); }
+.scene .io-tag { position: absolute; font: 600 18px/1 var(--font-body); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); transform: translateX(-50%); }
+.scene .io-tag.appear { transform: translate(-50%, 10px); }
+.scene .io-tag.appear.on { transform: translate(-50%, 0); }
+.scene .out-val { position: absolute; font: 700 132px/1 var(--font-display); color: var(--crimson); }
+.scene .token {
+    position: absolute; left: 0; top: 0; font: 400 22px/1.3 var(--font-body); background: var(--card);
+    border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 10px; white-space: nowrap;
+    transition: transform .9s cubic-bezier(.5, 0, .75, 0), opacity .2s .75s;
+}
+.scene .token.go { opacity: 0; }
+.scene.fading .token { opacity: 0 !important; }
+
+/* Enrollment list card next to the database */
+.scene .list-card {
+    position: absolute; background: var(--card); border: 1.5px solid var(--ink); padding: 16px 18px;
+    box-shadow: 6px 6px 0 rgba(26, 26, 26, .08); font: 400 22px/1.55 var(--font-body);
+}
+.scene .list-card .lc-title { font: 700 15px/1.2 var(--font-code); letter-spacing: .02em; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin-bottom: 6px; }
+.scene .list-card .row { position: relative; }
+.scene .list-card .row::after { content: ""; position: absolute; left: 0; bottom: 3px; height: 2px; width: 0; background: var(--crimson); }
+.scene .list-card.counting .row::after { animation: tick .35s forwards; }
+.scene .list-card .more { color: var(--muted); font-style: italic; }
+@keyframes tick { to { width: 100%; } }
+
+/* Loop transitions: fade everything out, then snap back with no transition */
+.scene.fading .arrow, .scene.fading .lbl, .scene.fading .bubble, .scene.fading .appear { opacity: 0 !important; transition: opacity .5s !important; }
+.scene.resetting *, .scene.resetting { transition: none !important; }
+
+/* ===========================================================
+   SLIDE 11 — ENROLLMENT TABLE + SWEEPING TIMELINE
+   =========================================================== */
+.spec-wrap { position: absolute; left: 140px; right: 140px; top: 214px; height: 580px; display: grid; grid-template-columns: 760px 1fr; gap: 90px; align-items: start; }
+.tbl-label { font: 600 18px/1 var(--font-body); letter-spacing: .24em; text-transform: uppercase; color: var(--crimson); margin: 10px 0 22px; }
+table.tbl { width: 100%; border-collapse: collapse; font: 400 32px/1.2 var(--font-body); }
+.tbl th { font: italic 600 34px/1.2 var(--font-display); text-align: left; padding: 16px 14px 14px; border-bottom: 2px solid var(--ink); }
+.tbl td { padding: 22px 14px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.tbl td:first-child { font-weight: 600; }
+.tbl tr.hit td { background: rgba(196, 30, 58, .06); }
+.timeline { position: relative; margin-top: 10px; }
+.timeline svg { width: 860px; height: 350px; overflow: visible; }
+.timeline .bar { fill: var(--rule); transition: fill .25s; }
+.timeline .bar.hit { fill: var(--crimson); }
+.timeline .nm { font: 600 26px var(--font-body); fill: var(--ink); }
+.timeline .tk { font: 400 18px var(--font-body); fill: var(--muted); }
+.timeline .sweep { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 6; }
+.tl-readout { margin-top: 18px; font: 400 30px/1.3 var(--font-body); color: var(--ink); }
+.tl-readout b { font: 700 54px/1 var(--font-display); color: var(--crimson); vertical-align: -4px; margin-left: 8px; }
+.tl-readout .d { font-family: var(--font-code); font-size: 26px; }
+
+/* ===========================================================
+   SLIDE 13 — SUMMARY (text only)
+   =========================================================== */
+.summary { position: absolute; left: 140px; right: 140px; top: 210px; bottom: 90px; }
+.summary .lead { font: italic 500 50px/1.22 var(--font-display); color: var(--ink); max-width: 1560px; }
+.summary .lead::first-letter { font: 700 150px/.8 var(--font-display); float: left; color: var(--crimson); margin: 12px 18px 0 0; font-style: normal; }
+.summary .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; margin-top: 64px; padding-top: 42px; border-top: 1px solid var(--ink); }
+.summary h3 { font: 600 18px/1 var(--font-body); letter-spacing: .24em; text-transform: uppercase; color: var(--crimson); margin-bottom: 18px; }
+.summary .cols p { font: 400 30px/1.5 var(--font-body); color: var(--ink); }
+
+/* ===========================================================
+   SLIDE 14 — CREDITS
+   =========================================================== */
+.credits { position: absolute; left: 140px; right: 140px; top: 230px; list-style: none; }
+.credits li { display: grid; grid-template-columns: 340px 1fr; padding: 28px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.credits .role { font: 600 18px/1.3 var(--font-body); letter-spacing: .22em; text-transform: uppercase; color: var(--crimson); }
+.credits .who { font: 500 42px/1.25 var(--font-display); color: var(--ink); }
+.credits .who small { display: block; font: 400 24px/1.4 var(--font-body); color: var(--muted); margin-top: 6px; }
+.credits a { color: var(--crimson); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.credits a:hover { text-decoration-thickness: 2px; }
+.colophon { position: absolute; left: 140px; right: 140px; bottom: 80px; font: italic 400 22px/1.4 var(--font-body); color: var(--muted); }
+
+/* ===========================================================
+   DECK CHROME (outside the slide design): progress + nav buttons
+   =========================================================== */
+.progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--crimson); z-index: 1001; transition: width .4s var(--ease); }
+.deck-controls {
+    left: auto; right: 14px; bottom: 12px; transform: none; display: flex; align-items: center; gap: 2px;
+    font: 600 13px/1 'Source Serif 4', serif; color: var(--muted); background: rgba(250, 249, 247, .9);
+    border: 1px solid var(--rule); border-radius: 999px; padding: 3px; opacity: .55; transition: opacity .3s;
+}
+.deck-controls:hover { opacity: 1; }
+.deck-controls button { border: 0; background: none; color: var(--ink); font: 600 18px/1 'Source Serif 4', serif; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+.deck-controls button:hover { background: var(--rule); }
+.deck-controls .count { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ===========================================================
+   INLINE EDITING (hover top-left corner or press E)
+   =========================================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 16px; left: 16px; z-index: 10001; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--rule); background: var(--card); font-size: 20px; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--crimson); border-color: var(--crimson); }
+.edit-banner {
+    position: fixed; top: 16px; left: 72px; z-index: 10001; font: 400 14px/1.3 'Source Serif 4', serif;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; display: none;
+}
+body.editing .edit-banner { display: block; }
+body.editing [contenteditable="true"] { outline: 1.5px dashed rgba(196, 30, 58, .55); outline-offset: 4px; cursor: text; }
+body.editing [contenteditable="true"]:focus { outline: 2px solid var(--crimson); }
+</style>
+</head>
+<body class="">
+
+<!-- ===========================================================
+     CHARACTER SYMBOLS (redrawn from images/admin.jpg, ai.jpg, db.jpg)
+     admin0 = arms down (original), admin1 = one arm raised,
+     admin2 = both arms up (shrug). All use currentColor.
+     =========================================================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="admin0" viewBox="0 0 200 280">
+      <g fill="currentColor"><ellipse cx="100" cy="42" rx="38" ry="31" transform="rotate(-8 100 42)"></ellipse><path d="M100 80C140 78 158 120 160 165C163 215 140 240 100 242C60 242 38 215 40 170C42 120 62 82 100 80Z"></path><ellipse cx="22" cy="184" rx="9" ry="11"></ellipse><ellipse cx="178" cy="184" rx="9" ry="11"></ellipse><ellipse cx="80" cy="272" rx="15" ry="7"></ellipse><ellipse cx="122" cy="272" rx="15" ry="7"></ellipse></g>
+      <g stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"><path d="M52 122Q30 145 22 176"></path><path d="M148 122Q170 145 178 176"></path><path d="M88 238L86 268"></path><path d="M114 238L116 268"></path></g>
+    </symbol>
+    <symbol id="admin1" viewBox="0 0 200 280">
+      <g fill="currentColor"><ellipse cx="100" cy="42" rx="38" ry="31" transform="rotate(-8 100 42)"></ellipse><path d="M100 80C140 78 158 120 160 165C163 215 140 240 100 242C60 242 38 215 40 170C42 120 62 82 100 80Z"></path><ellipse cx="22" cy="184" rx="9" ry="11"></ellipse><ellipse cx="182" cy="48" rx="9" ry="11" transform="rotate(15 182 48)"></ellipse><ellipse cx="80" cy="272" rx="15" ry="7"></ellipse><ellipse cx="122" cy="272" rx="15" ry="7"></ellipse></g>
+      <g stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"><path d="M52 122Q30 145 22 176"></path><path d="M152 118Q178 98 180 58"></path><path d="M88 238L86 268"></path><path d="M114 238L116 268"></path></g>
+    </symbol>
+    <symbol id="admin2" viewBox="0 0 200 280">
+      <g fill="currentColor"><ellipse cx="100" cy="42" rx="38" ry="31" transform="rotate(-8 100 42)"></ellipse><path d="M100 80C140 78 158 120 160 165C163 215 140 240 100 242C60 242 38 215 40 170C42 120 62 82 100 80Z"></path><ellipse cx="12" cy="76" rx="9" ry="11" transform="rotate(-20 12 76)"></ellipse><ellipse cx="188" cy="76" rx="9" ry="11" transform="rotate(20 188 76)"></ellipse><ellipse cx="80" cy="272" rx="15" ry="7"></ellipse><ellipse cx="122" cy="272" rx="15" ry="7"></ellipse></g>
+      <g stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"><path d="M48 126Q20 116 14 86"></path><path d="M152 126Q180 116 186 86"></path><path d="M88 238L86 268"></path><path d="M114 238L116 268"></path></g>
+    </symbol>
+    <symbol id="ai" viewBox="0 0 200 280">
+      <g fill="currentColor"><circle cx="100" cy="12" r="6"></circle><ellipse cx="100" cy="60" rx="40" ry="30" transform="rotate(-6 100 60)"></ellipse><path d="M100 100C140 98 160 112 158 140C155 180 130 250 100 252C70 250 45 180 42 140C40 112 60 102 100 100Z"></path></g>
+      <path d="M103 34Q102 22 100 16" stroke="currentColor" stroke-width="4" fill="none"></path>
+      <g fill="#fff"><ellipse cx="85" cy="58" rx="4.5" ry="7"></ellipse><ellipse cx="113" cy="56" rx="4.5" ry="7"></ellipse></g>
+      <text x="100" y="168" text-anchor="middle" font-family="Cormorant Garamond, serif" font-weight="700" font-size="52" fill="#fff">AI</text>
+    </symbol>
+    <symbol id="db" viewBox="0 0 200 220">
+      <g fill="currentColor"><rect x="28" y="150" width="144" height="58" rx="24"></rect><rect x="28" y="98" width="144" height="58" rx="24"></rect><rect x="28" y="46" width="144" height="58" rx="24"></rect><ellipse cx="100" cy="46" rx="72" ry="24"></ellipse></g>
+      <g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"><path d="M54 36Q100 22 146 32"></path><path d="M34 58Q100 84 166 58"></path><path d="M32 108Q100 132 168 108"></path><path d="M32 160Q100 184 168 160"></path><path d="M122 84Q138 82 148 78"></path><path d="M156 75L163 72"></path><path d="M122 136Q138 134 148 130"></path><path d="M156 127L163 124"></path><path d="M122 188Q138 186 148 182"></path><path d="M156 179L163 176"></path></g>
+      <g fill="#fff"><circle cx="46" cy="76" r="4"></circle><circle cx="58" cy="79" r="4"></circle><circle cx="70" cy="81" r="4"></circle><circle cx="46" cy="128" r="4"></circle><circle cx="58" cy="131" r="4"></circle><circle cx="70" cy="133" r="4"></circle><circle cx="46" cy="180" r="4"></circle><circle cx="58" cy="183" r="4"></circle><circle cx="70" cy="185" r="4"></circle></g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="progress" id="progress"></div>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ===========================================================
+     SLIDE 1 — TITLE
+     =========================================================== -->
+<section class="slide" aria-label="Title">
+  <div class="top title-top">
+    <h1 class="reveal d2" data-edit="">Understanding AI in <em>Everyday</em> Life</h1>
+    <div class="title-rule reveal d3"></div>
+    <div class="sub reveal d3" data-edit="">Deterministic and Probabilistic Programs</div>
+    <div class="date reveal d5" data-edit="">December 2026</div>
+    <div class="title-scene reveal d4" aria-hidden="true">
+      <svg class="fig l"><use href="#admin0"></use></svg>
+      <div class="tq">“How many?”</div>
+      <div class="tarrow"></div>
+      <svg class="fig r"><use href="#ai"></use></svg>
+    </div>
+  </div>
+  <footer class="cap reveal d6">
+    <div class="cap-label">How to read</div>
+    <div class="caption" data-edit=""><p>Move through the deck with <kbd>←</kbd> <kbd>→</kbd> or the space bar; on a phone, swipe. Each slide’s animation loops on its own, and the caption at the bottom of every slide explains what you’re looking at and why it matters.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 2 — QUESTIONS
+     =========================================================== -->
+<section class="slide" aria-label="Questions">
+  <header class="slide-head reveal d1"><span class="num">02</span><h2 data-edit="">Questions</h2></header>
+  <ol class="q-list">
+    <li class="reveal d2"><span class="q-text" data-edit="">What is a deterministic program? What is a probabilistic program? Examples of each.</span></li>
+    <li class="reveal d3"><span class="q-text" data-edit="">What does this have to do with AI?</span></li>
+    <li class="reveal d4"><span class="q-text" data-edit="">What kinds of problems are deterministic programs good at solving? Probabilistic programs? Why?</span></li>
+    <li class="reveal d5"><span class="q-text" data-edit="">How do I know which kind of program I want to use? How will I know if I chose unwisely?</span></li>
+    <li class="reveal d6"><span class="q-text" data-edit="">Can I use deterministic and probabilistic programs together (and how)?</span></li>
+  </ol>
+  <footer class="cap reveal d7">
+    <div class="caption" data-edit=""><p>Have you ever wondered how AIs such as Large Language Models (LLMs), which are probabilistic at their core, differ from programs like your emailer or word processor, which are deterministic in their operation? Click forward to get this and the questions above answered!</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 3 — SCENARIO  (scene config: see SCENES.scenario in JS)
+     =========================================================== -->
+<section class="slide" aria-label="Scenario">
+  <header class="slide-head reveal d1"><span class="num">03</span><h2 data-edit="">Scenario</h2></header>
+  <div class="scene reveal d2" data-scene="scenario" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>Imagine that you’re a college administrator, and you’re asked how many students enrolled last year at your college? You’ve been learning about AI chatbots, and you decide to ask one for the answer to this question. To your question (i.e., <em>the prompt</em>), it replies 1000 students.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 4 — SURPRISE!
+     =========================================================== -->
+<section class="slide" aria-label="Surprise!">
+  <header class="slide-head reveal d1"><span class="num">04</span><h2 data-edit="">Surprise!</h2></header>
+  <div class="scene reveal d2 triple" data-scene="surprise" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>You’re not the only curious administrator at your college. Several colleagues also ask, and the AI responds with a different answer to each of them. You wonder, “What is going on?”</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 5 — AI HALLUCINATIONS?
+     =========================================================== -->
+<section class="slide" aria-label="AI Hallucinations?">
+  <header class="slide-head reveal d1"><span class="num">05</span><h2 data-edit="">AI Hallucinations?</h2></header>
+  <div class="scene reveal d2" data-scene="hallucination" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>LLMs are trained on lots of real-world data, which includes college enrollment figures. You hypothesize, “Perhaps the AI is responding with the first enrollment number it remembers, which may be wrong.” By the way, LLMs have no memory of what another user has asked it.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 6 — REASONING MODELS
+     =========================================================== -->
+<section class="slide" aria-label="Reasoning Models">
+  <header class="slide-head reveal d1"><span class="num">06</span><h2 data-edit="">Reasoning Models</h2></header>
+  <div class="scene reveal d2" data-scene="reasoning" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>While hallucinations were common in the first LLMs, today’s systems perform what’s called <em>reasoning</em>. Before they answer any non-trivial question, they make a plan, which might involve what’s called <em>tool use</em>. The AI’s plan for our question might state that the LLM should ask a tool to calculate the length of the list of last year’s enrolled students.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 7 — DETERMINISTIC PROGRAM
+     =========================================================== -->
+<section class="slide" aria-label="Deterministic Program">
+  <header class="slide-head reveal d1"><span class="num">07</span><h2 data-edit="">Deterministic Program</h2></header>
+  <div class="scene reveal d2" data-scene="deterministic" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>AI has chosen to use a tool called <code>len</code>, which is a <em>deterministic program</em>. It follows a well-defined set of steps to calculate the number of lines in the college’s enrollment list. Deterministic means that no matter how many times that <code>len</code> is run on the input list, you’ll always get the same answer.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 8 — WRONG HYPOTHESIS
+     =========================================================== -->
+<section class="slide" aria-label="Wrong Hypothesis">
+  <header class="slide-head reveal d1"><span class="num">08</span><h2 data-edit="">Wrong Hypothesis</h2></header>
+  <div class="scene reveal d2 triple" data-scene="wrong" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>If an AI that performs reasoning isn’t hallucinating a number, there must be something else happening that causes different administrators to get different answers from this AI. Let’s dig deeper into how the AI works.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 9 — DIFFERENT PROMPTS?
+     =========================================================== -->
+<section class="slide" aria-label="Different Prompts?">
+  <header class="slide-head reveal d1"><span class="num">09</span><h2 data-edit="">Different Prompts?</h2></header>
+  <div class="scene reveal d2 triple" data-scene="prompts" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>There are many ways to request last year’s enrollment. Perhaps the different Admins asked slightly different questions that led to the different answers.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 10 — SEMANTIC MATCH
+     =========================================================== -->
+<section class="slide" aria-label="Semantic Match">
+  <header class="slide-head reveal d1"><span class="num">10</span><h2 data-edit="">Semantic Match</h2></header>
+  <div class="scene reveal d2 triple" data-scene="semantic" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>Despite the different wording, AI focuses on the questions’ meaning. Like you and I would do, the AI interprets the different questions as all asking the same thing. For each prompt, the AI generates a plan to get last year’s enrollment number. Again, our hypothesis is wrong.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 11 — AN INCOMPLETE SPECIFICATION
+     Table from the outline + a timeline whose dashed line sweeps
+     across the year, showing that the count depends on the date.
+     =========================================================== -->
+<section class="slide" aria-label="An Incomplete Specification">
+  <header class="slide-head reveal d1"><span class="num">11</span><h2 data-edit="">An Incomplete Specification</h2></header>
+  <div class="spec-wrap">
+    <div class="reveal d2">
+      <div class="tbl-label" data-edit="">Enrollment list for last year</div>
+      <table class="tbl" id="enrollTable">
+        <thead><tr><th data-edit="">Student Name</th><th data-edit="">Start Date</th><th data-edit="">End Date</th></tr></thead>
+        <tbody>
+          <tr class="hit"><td data-edit="">Abe</td><td data-edit="">9/1/2025</td><td data-edit="">3/15/2026</td></tr>
+          <tr class="hit"><td data-edit="">Kenzou</td><td data-edit="">9/1/2025</td><td data-edit="">5/31/2026</td></tr>
+          <tr class=""><td data-edit="">Zinari</td><td data-edit="">1/1/2026</td><td data-edit="">5/31/2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="timeline reveal d3" aria-hidden="true">
+      <svg id="timelineSvg" viewBox="0 0 860 350"></svg>
+      <div class="tl-readout">Enrolled on <span class="d" id="tlDate">9/1/2025</span>:<b id="tlCount">2</b></div>
+    </div>
+  </div>
+  <footer class="cap reveal d4">
+    <div class="caption" data-edit=""><p>While we’ve eliminated two hypotheses, we haven’t asked whether the AI’s plans are all the same. When could the <em>same intention</em> (i.e., to compute last year’s enrollment number) cause AI to generate <em>different plans</em>? When we haven’t fully specified what we want the AI (or a human) to do.</p><p>Look at the enrollment list. Can you definitively say what was the college’s enrollment during the academic year 2025–2026 without stating a particular date?</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 12 — RANDOM CHOICE
+     =========================================================== -->
+<section class="slide" aria-label="Random Choice">
+  <header class="slide-head reveal d1"><span class="num">12</span><h2 data-edit="">Random Choice</h2></header>
+  <div class="scene reveal d2 triple" data-scene="random" aria-hidden="true"></div>
+  <footer class="cap reveal d3">
+    <div class="caption" data-edit=""><p>Recall that LLMs generate text (like a plan) by repeatedly making a random choice about the next word given the context of the preceding words. From its training, the AI knows that you compute enrollment on a particular date, and the deterministic program needs to know that date to complete its work. So, the AI randomly picks one of the several sensible dates that it knows from its training.</p><p>When randomness is involved, you get a <em>probabilistic program</em>. Such programs are commonly used in modeling the real world and decision-making under uncertainty. In our problem, the AI had to turn an uncertainty into a certainty to produce a single enrollment number.</p></div>
+  </footer>
+</section>
+
+<!-- ===========================================================
+     SLIDE 13 — SUMMARY (text only, no 80/20 split)
+     =========================================================== -->
+<section class="slide" aria-label="Summary">
+  <header class="slide-head reveal d1"><span class="num">13</span><h2 data-edit="">Summary</h2></header>
+  <div class="summary">
+    <p class="lead reveal d2" data-edit="">You now understand how generative AI’s probabilistic nature (i.e., the use of random choice) can lead to different answers to the same question from different people (or the same person at different times).</p>
+    <div class="cols">
+      <div class="reveal d3">
+        <h3 data-edit="">Need an exact answer?</h3>
+        <p data-edit="">When you want an exact answer to a computable problem, you should use a deterministic program. You can ask an AI to write that program for you, and you should review its work to verify that the program does what you think it does. This is the easiest way to catch any decisions that the AI made that you didn’t explicitly state in your prompt.</p>
+      </div>
+      <div class="reveal d4">
+        <h3 data-edit="">Exploring ideas?</h3>
+        <p data-edit="">When you’re looking for new ideas or a general explanation to some concept, it is fine to rely solely on generative AI’s probabilistic nature.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SLIDE 14 — CREDITS (drafted from README.md; outline said "TBW")
+     =========================================================== -->
+<section class="slide" aria-label="Credits">
+  <header class="slide-head reveal d1"><span class="num">14</span><h2 data-edit="">Credits</h2></header>
+  <ul class="credits">
+    <li class="reveal d2"><span class="role" data-edit="">Written by</span><span class="who" data-edit="">Mike Smith<small>Harvard University / Axim Collaborative</small></span></li>
+    <li class="reveal d3"><span class="role" data-edit="">Developed with</span><span class="who" data-edit="">Professor Derek Miller</span></li>
+    <li class="reveal d4"><span class="role" data-edit="">Prompted by</span><span class="who" data-edit="">Dean Amanda Claybaugh<small>and Harvard College’s Quantitative Reasoning with Data (QRD) committee</small></span></li>
+    <li class="reveal d5"><span class="role" data-edit="">AI usage</span><span class="who" data-edit="">Claude Opus 5.5 Medium<small>with the frontend-slides skill from <a href="https://github.com/zarazhangrui" target="_blank" rel="noopener">@zarazhangrui</a> coded this HTML deck from Mike Smith’s outline and template</small></span></li>
+  </ul>
+  <p class="colophon reveal d6" data-edit="">Understanding AI in Everyday Life · Released under the MIT License · © 2026 Mike Smith</p>
+</section>
+
+</main>
+</div>
+
+<!-- Deck chrome outside the stage -->
+<nav class="deck-controls" aria-label="Slide navigation">
+  <button id="prevBtn" aria-label="Previous slide">‹</button>
+  <span class="count" id="slideCount">14 / 14</span>
+  <button id="nextBtn" aria-label="Next slide">›</button>
+</nav>
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)" aria-label="Toggle edit mode">✏️</button>
+<div class="edit-banner">Editing: click any text to change it · Ctrl/⌘+S saves a copy · E or Esc to finish</div>
+
+<script>
+/* ===========================================================
+   SCENE CONFIGURATION
+   Each animated slide names one of these. Edit the text here to
+   change questions, answers, or thought-bubble contents.
+   layout: 'single' (1 Admin ↔ AI), 'tool' (Admin ↔ AI ↔ Database),
+           'triple' (3 Admins ↔ AI)
+   bubble: null = no thought bubble; '' = empty "thinking" bubble;
+           or an array with one entry per question.
+   =========================================================== */
+const Q = 'How many students enrolled last year?';
+const SCENES = {
+    scenario:      { layout: 'single', q: [Q], a: ['1000'], bubble: null },
+    surprise:      { layout: 'triple', q: [Q, Q, Q], a: ['1000', '986', '1023'], bubble: null },
+    hallucination: { layout: 'single', q: [Q], a: ['1000'], bubble: [''] },
+    reasoning:     { layout: 'tool',   q: [Q], a: ['1000'], bubble: ['plan'] },
+    deterministic: { layout: 'program' },  // enrollment list → len → 1000 (see buildProgramScene)
+    wrong:         { layout: 'triple', q: [Q, Q, Q], a: ['1000', '986', '1023'], bubble: ['Plan', 'Plan', 'Plan'] },
+    prompts:       { layout: 'triple', q: [Q, 'What was last year’s enrollment?', 'For last year, the enrollment was'], a: ['1000', '986', '1023'], bubble: ['Plan', 'Plan', 'Plan'] },
+    semantic:      { layout: 'triple', q: [Q, 'What was last year’s enrollment?', 'For last year, the enrollment was'], a: ['1000', '986', '1023'],
+                     bubble: Array(3).fill('Generate a plan to get last year’s enrollment number.') },
+    random:        { layout: 'triple', q: [Q, 'What was last year’s enrollment?', 'For last year, the enrollment was'], a: ['1000', '986', '1023'],
+                     bubble: ['Compute enrollment on 9/1/2025.', 'Compute enrollment on 1/1/2026.', 'Compute enrollment on 5/31/2026.'] },
+};
+
+/* ===========================================================
+   LAYOUT GEOMETRY (px inside the 1640×580 scene box)
+   =========================================================== */
+const LAYOUTS = {
+    single: {
+        admins: [{ x: 230, y: 190, w: 260, h: 364, pose: 0 }],
+        ai: { x: 1150, y: 190, w: 260, h: 364 },
+        qArrow: () => [[520, 330], [1125, 330]],
+        aArrow: () => [[1125, 410], [520, 410]],
+        qLabelW: 600,
+        bubble: { x: 1385, y: 0, w: 250, h: 150, dots: [[1330, 214, 12], [1350, 190, 18], [1378, 162, 24]] },
+    },
+    tool: {
+        admins: [{ x: 30, y: 210, w: 240, h: 336, pose: 0 }],
+        ai: { x: 690, y: 210, w: 240, h: 336 },
+        db: { x: 1210, y: 290, w: 200, h: 220 },
+        list: { x: 1450, y: 150, w: 190 },
+        qArrow: () => [[300, 350], [670, 350]],
+        aArrow: () => [[670, 430], [300, 430]],
+        qLabelW: 360,
+        tArrow: [[945, 350], [1205, 350]],
+        rArrow: [[1205, 430], [945, 430]],
+        bubble: { x: 880, y: 20, w: 220, h: 140, dots: [[830, 226, 12], [848, 204, 18], [872, 178, 24]] },
+    },
+    triple: {
+        admins: [
+            { x: 50, y: 0,   w: 121, h: 170, pose: 0 },
+            { x: 50, y: 195, w: 121, h: 170, pose: 1 },
+            { x: 50, y: 390, w: 121, h: 170, pose: 2 },
+        ],
+        ai: { x: 1180, y: 150, w: 250, h: 350 },
+        // each admin gets its own lane; arrows meet the AI at staggered heights
+        qArrow: (i) => offsetLine([195, 85 + i * 195], [1212, 300 + i * 50], -14),
+        aArrow: (i) => { const [s, e] = offsetLine([195, 85 + i * 195], [1212, 300 + i * 50], 14); return [e, s]; },
+        labelT: [.3, .7],
+        bubble: { x: 1290, y: -30, w: 350, h: 170, dots: [[1346, 166, 10], [1362, 146, 14], [1382, 124, 18]] },
+    },
+};
+
+/* Shift a line perpendicular to itself by d px (so Q and A arrows don't overlap) */
+function offsetLine([x1, y1], [x2, y2], d) {
+    const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+    return [[x1 + nx * d, y1 + ny * d], [x2 + nx * d, y2 + ny * d]];
+}
+
+/* ===========================================================
+   SCENE BUILDER — draws figures, arrows, labels, bubbles
+   =========================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(el);
+    return el;
+}
+function figure(svg, sym, { x, y, w, h }, cls = 'fig') {
+    const g = svgEl('svg', { x, y, width: w, height: h, viewBox: sym === 'db' ? '0 0 200 220' : '0 0 200 280', class: cls }, svg);
+    svgEl('use', { href: '#' + sym }, g);
+    return g;
+}
+/* Arrow = line that draws itself + triangular head */
+function arrow(svg, [x1, y1], [x2, y2], kind, part) {
+    const g = svgEl('g', { class: 'arrow ' + kind, 'data-part': part }, svg);
+    const ang = Math.atan2(y2 - y1, x2 - x1), L = 18, W = 9;
+    const bx = x2 - Math.cos(ang) * L, by = y2 - Math.sin(ang) * L;
+    svgEl('path', { class: 'ln', d: `M${x1} ${y1}L${bx} ${by}`, pathLength: 1 }, g);
+    const px = -Math.sin(ang) * W, py = Math.cos(ang) * W;
+    svgEl('polygon', { class: 'hd', points: `${x2},${y2} ${bx + px},${by + py} ${bx - px},${by - py}` }, g);
+    return g;
+}
+/* HTML label anchored on a line at fraction t, rotated with the line.
+   side: -1 = above the line, +1 = below. */
+function label(scene, text, [x1, y1], [x2, y2], t, side, kind, part, width) {
+    // Always read left→right, even on right-to-left arrows
+    if (x2 < x1) { [x1, y1, x2, y2] = [x2, y2, x1, y1]; t = 1 - t; }
+    const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+    const el = document.createElement('div');
+    el.className = 'lbl ' + kind + (width ? ' wrap' : '');
+    el.dataset.part = part;
+    el.textContent = text;
+    if (width) el.style.width = width + 'px';
+    const gap = side < 0 ? '-100%' : '0%';
+    const nudge = side < 0 ? -10 : 12;
+    el.style.transform = `translate(${x}px, ${y}px) rotate(${ang}deg) translate(-50%, calc(${gap} + ${nudge}px))`;
+    scene.appendChild(el);
+    return el;
+}
+function bubble(scene, geo, part, long) {
+    const b = document.createElement('div');
+    b.className = 'bubble' + (long ? ' long' : '');
+    b.dataset.part = part;
+    b.style.cssText = `left:${geo.x}px;top:${geo.y}px;width:${geo.w}px;height:${geo.h}px`;
+    // trailing dots are positioned in scene coordinates, so offset them
+    geo.dots.forEach(([dx, dy, d]) => {
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.cssText = `left:${dx - geo.x - d / 2}px;top:${dy - geo.y - d / 2}px;width:${d}px;height:${d}px`;
+        b.appendChild(dot);
+    });
+    const cloud = document.createElement('div');
+    cloud.className = 'cloud';
+    cloud.innerHTML = '<span class="txt"></span>';
+    b.appendChild(cloud);
+    scene.appendChild(b);
+    return b;
+}
+function setBubbleText(b, text) {
+    const t = b.querySelector('.txt');
+    if (text === '') { t.className = 'txt think'; t.innerHTML = '<i></i><i></i><i></i>'; }
+    else { t.className = 'txt'; t.textContent = text; }
+}
+
+/* ===========================================================
+   SLIDE 7 SCENE — enrollment list fed into the program len,
+   which outputs 1000. Geometry is in the 1640×580 scene box.
+   =========================================================== */
+function buildProgramScene(scene) {
+    scene.innerHTML = '';
+    const svg = svgEl('svg', { class: 'layer', viewBox: '0 0 1640 580' }, scene);
+    const add = (cls, css, html, part) => {
+        const el = document.createElement('div');
+        el.className = cls; el.style.cssText = css; el.innerHTML = html;
+        if (part) el.dataset.part = part;
+        scene.appendChild(el);
+        return el;
+    };
+    const names = ['Abe', 'Ana', 'Ben', 'Chen', 'Dara', 'Eli', 'Femi', 'Gus', 'Hana', 'Ivo'];
+
+    // Input: the enrollment list
+    const card = add('list-card', 'left:120px;top:40px;width:260px',
+        '<div class="lc-title">enrollment_list</div>' +
+        names.map(n => `<div class="row">${n}</div>`).join('') +
+        '<div class="more">… 1000 names</div>');
+    card.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('animation-delay', (i * 0.12) + 's'));
+
+    // Program box in the center
+    const BOX = { x: 650, y: 165, w: 340, h: 250 };
+    const prog = add('prog', `left:${BOX.x}px;top:${BOX.y}px;width:${BOX.w}px;height:${BOX.h}px`,
+        '<div class="ptag">program</div><div class="pname">len</div><div class="busy"><i></i><i></i><i></i></div>');
+
+    // Arrows + their tags
+    const IN = [[410, 290], [630, 290]], OUT = [[1010, 290], [1240, 290]];
+    arrow(svg, ...IN, 'q', 'in');
+    add('io-tag appear', 'left:520px;top:248px', 'input', 'in');
+    arrow(svg, ...OUT, 'a', 'out');
+    add('io-tag appear', 'left:1125px;top:248px', 'output', 'out');
+    add('out-val appear', 'left:1275px;top:226px', '1000', 'outval');
+
+    const on = (p) => scene.querySelectorAll(`[data-part="${p}"]`).forEach(e => e.classList.add('on'));
+    let tokens = [];
+
+    // Name chips copied from the list fly into the program's input side
+    const fly = () => {
+        tokens = [...card.querySelectorAll('.row')].map((row, i) => {
+            const t = add('token', '', row.textContent);
+            const x0 = card.offsetLeft + row.offsetLeft - 11, y0 = card.offsetTop + row.offsetTop - 8;
+            t.style.transform = `translate(${x0}px, ${y0}px)`;
+            t.style.transitionDelay = `${i * 0.14}s, ${i * 0.14 + 0.75}s`;
+            return { t, i };
+        });
+        void scene.offsetWidth;
+        tokens.forEach(({ t }) => {
+            t.style.transform = `translate(${BOX.x + 10}px, ${BOX.y + BOX.h / 2 - 16}px) scale(.6)`;
+            t.classList.add('go');
+        });
+        card.classList.add('counting');
+        prog.classList.add('running');
+    };
+
+    const steps = [
+        { fn: () => {
+            scene.classList.add('resetting');
+            scene.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+            tokens.forEach(({ t }) => t.remove()); tokens = [];
+            card.classList.remove('counting'); prog.classList.remove('running');
+            scene.classList.remove('fading'); void scene.offsetWidth; scene.classList.remove('resetting');
+        }, wait: 700 },
+        { fn: () => on('in'), wait: 900 },
+        { fn: fly, wait: 2600 },
+        { fn: () => { prog.classList.remove('running'); on('out'); }, wait: 900 },
+        { fn: () => on('outval'), wait: 3200 },
+        { fn: () => scene.classList.add('fading'), wait: 600 },
+    ];
+    const finalState = () => { ['in', 'out', 'outval'].forEach(on); card.classList.add('counting'); };
+    return { steps, finalState };
+}
+
+/* Build a scene and return its looping timeline (array of steps) */
+function buildScene(scene, cfg) {
+    if (cfg.layout === 'program') return buildProgramScene(scene);
+    scene.classList.remove('triple');
+    const L = LAYOUTS[cfg.layout];
+    scene.innerHTML = '';
+    scene.classList.toggle('triple', cfg.layout === 'triple');
+    const svg = svgEl('svg', { class: 'layer', viewBox: '0 0 1640 580' }, scene);
+
+    L.admins.forEach(a => figure(svg, 'admin' + a.pose, a));
+    figure(svg, 'ai', L.ai);
+
+    const on = (p) => scene.querySelectorAll(`[data-part="${p}"]`).forEach(e => e.classList.add('on'));
+    const off = (p) => scene.querySelectorAll(`[data-part="${p}"]`).forEach(e => e.classList.remove('on'));
+    const steps = [];
+
+    // Thought bubble (one element, text changes per round)
+    let bub = null;
+    if (cfg.bubble) {
+        const long = cfg.bubble.some(s => s.length > 12);
+        bub = bubble(scene, L.bubble, 'bubble', long);
+    }
+
+    // Database + enrollment list (tool layout only)
+    let card = null;
+    if (cfg.layout === 'tool') {
+        const dbg = figure(svg, 'db', L.db, 'fig appear');
+        dbg.dataset.part = 'db';
+        card = document.createElement('div');
+        card.className = 'list-card appear';
+        card.dataset.part = 'db';
+        card.style.cssText = `left:${L.list.x}px;top:${L.list.y}px;width:${L.list.w}px`;
+        card.innerHTML = '<div class="lc-title">enrollment_list</div>' +
+            ['Abe', 'Ana', 'Ben', 'Chen', 'Dara', 'Eli', 'Femi', 'Gus', 'Hana', 'Ivo'].map(n => `<div class="row">${n}</div>`).join('') +
+            '<div class="more">… 1000 names</div>';
+        scene.appendChild(card);
+        card.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('animation-delay', (i * 0.08) + 's'));
+        arrow(svg, ...L.tArrow, 't', 'tcall');
+        label(scene, 'len(enrollment_list)', ...L.tArrow, .5, -1, 't', 'tcall');
+        arrow(svg, ...L.rArrow, 'a', 'tret');
+        label(scene, '1000', ...L.rArrow, .5, 1, 'a', 'tret');
+    }
+
+    // Question / answer arrows for each admin
+    cfg.q.forEach((q, i) => {
+        const qa = L.qArrow(i), aa = L.aArrow(i);
+        arrow(svg, ...qa, 'q', 'q' + i);
+        label(scene, q, ...qa, L.labelT ? L.labelT[0] : .5, -1, 'q', 'q' + i, L.qLabelW && q.length * 15 > L.qLabelW ? L.qLabelW : 0);
+        arrow(svg, ...aa, 'a', 'a' + i);
+        label(scene, cfg.a[i], ...aa, L.labelT ? L.labelT[1] : .5, 1, 'a', 'a' + i);
+    });
+
+    /* ---------- timeline ---------- */
+    const all = () => scene.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+    steps.push({ fn: () => { scene.classList.add('resetting'); all(); card && card.classList.remove('counting'); scene.classList.remove('fading'); void scene.offsetWidth; scene.classList.remove('resetting'); }, wait: 700 });
+
+    cfg.q.forEach((_, i) => {
+        steps.push({ fn: () => on('q' + i), wait: 1500 });
+        if (bub) {
+            steps.push({ fn: () => { setBubbleText(bub, cfg.bubble[i]); on('bubble'); }, wait: cfg.bubble[i].length > 20 ? 2600 : 1800 });
+        }
+        if (cfg.layout === 'tool') {
+            steps.push({ fn: () => on('db'), wait: 1000 });
+            steps.push({ fn: () => { on('tcall'); card.classList.add('counting'); }, wait: 1800 });
+            steps.push({ fn: () => { on('tret'); }, wait: 1500 });
+        }
+        steps.push({ fn: () => { if (bub) off('bubble'); on('a' + i); }, wait: i === cfg.q.length - 1 ? 3200 : 1500 });
+    });
+    steps.push({ fn: () => scene.classList.add('fading'), wait: 600 });
+
+    // Static end state for reduced-motion users
+    const finalState = () => {
+        scene.classList.remove('fading');
+        cfg.q.forEach((_, i) => { on('q' + i); on('a' + i); });
+        if (cfg.layout === 'tool') { on('db'); on('tcall'); on('tret'); }
+        if (bub) { setBubbleText(bub, cfg.bubble[cfg.bubble.length - 1]); on('bubble'); }
+    };
+    return { steps, finalState };
+}
+
+/* ===========================================================
+   LOOP RUNNER — plays a timeline repeatedly while its slide is
+   active; cancelled via token when the slide changes.
+   =========================================================== */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function runLoop(tl, token) {
+    if (reduceMotion) { tl.finalState(); return; }
+    while (token.alive) {
+        for (const s of tl.steps) {
+            if (!token.alive) return;
+            s.fn();
+            await sleep(s.wait);
+        }
+    }
+}
+
+/* ===========================================================
+   SLIDE 11 TIMELINE — bars per student + dashed date sweep
+   =========================================================== */
+const STUDENTS = [ // days after 9/1/2025
+    { name: 'Abe', s: 0, e: 195 },     // ends 3/15/2026
+    { name: 'Kenzou', s: 0, e: 272 },  // ends 5/31/2026
+    { name: 'Zinari', s: 122, e: 272 } // starts 1/1/2026
+];
+function buildTimeline() {
+    const svg = document.getElementById('timelineSvg');
+    const X0 = 140, X1 = 840, SPAN = 272, x = d => X0 + (X1 - X0) * d / SPAN;
+    const months = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    const mStart = [0, 30, 61, 91, 122, 153, 181, 212, 242, 273];
+    mStart.forEach((d, i) => {
+        if (d > SPAN + 1) return;
+        svgEl('line', { x1: x(d), x2: x(d), y1: 20, y2: 300, stroke: '#e6e0d6', 'stroke-width': 1 }, svg);
+        svgEl('text', { x: x(d) + 6, y: 330, class: 'tk' }, svg).textContent = months[i];
+    });
+    const bars = STUDENTS.map((st, i) => {
+        const y = 50 + i * 85;
+        svgEl('text', { x: 0, y: y + 34, class: 'nm' }, svg).textContent = st.name;
+        return svgEl('rect', { x: x(st.s), y, width: x(st.e) - x(st.s), height: 46, rx: 4, class: 'bar' }, svg);
+    });
+    svgEl('line', { x1: X0, x2: X1, y1: 300, y2: 300, stroke: '#1a1a1a', 'stroke-width': 1.5 }, svg);
+    const sweep = svgEl('line', { x1: X0, x2: X0, y1: 10, y2: 305, class: 'sweep' }, svg);
+    const dateEl = document.getElementById('tlDate'), countEl = document.getElementById('tlCount');
+    const rows = document.querySelectorAll('#enrollTable tbody tr');
+    const show = (d) => {
+        sweep.setAttribute('x1', x(d)); sweep.setAttribute('x2', x(d));
+        const dt = new Date(2025, 8, 1 + d);
+        dateEl.textContent = `${dt.getMonth() + 1}/${dt.getDate()}/${dt.getFullYear()}`;
+        let n = 0;
+        STUDENTS.forEach((st, i) => {
+            const hit = d >= st.s && d <= st.e; n += hit;
+            bars[i].classList.toggle('hit', hit); rows[i].classList.toggle('hit', hit);
+        });
+        countEl.textContent = n;
+    };
+    show(0);
+    return {
+        finalState: () => show(150),
+        run: async (token) => {
+            if (reduceMotion) { show(150); return; }
+            while (token.alive) {
+                for (let d = 0; d <= SPAN && token.alive; d += 2) { show(d); await sleep(d === 0 || d === 122 ? 1400 : 28); }
+                await sleep(1600);
+            }
+        }
+    };
+}
+
+/* ===========================================================
+   CAPTION FITTING — shrink long captions (min 23px); if still
+   too long, give the caption band a little more height.
+   =========================================================== */
+function fitCaptions() {
+    document.querySelectorAll('.cap').forEach(cap => {
+        const c = cap.querySelector('.caption');
+        cap.classList.remove('tall');
+        let size = 30;
+        c.style.fontSize = size + 'px';
+        const fits = () => c.scrollHeight <= c.clientHeight + 1;
+        while (!fits() && size > 25) { size--; c.style.fontSize = size + 'px'; }
+        if (!fits()) {
+            cap.classList.add('tall');
+            size = 28; c.style.fontSize = size + 'px';
+            while (!fits() && size > 24) { size--; c.style.fontSize = size + 'px'; }
+        }
+    });
+}
+
+/* ===========================================================
+   SLIDE PRESENTATION CONTROLLER
+   Keyboard (←/→, space, PgUp/PgDn, Home/End), wheel, swipe,
+   nav buttons, URL hash (#5 opens slide 5).
+   =========================================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.current = -1;
+        this.token = null;
+        this.timelines = new Map();
+        this.slides.forEach(s => {
+            const sc = s.querySelector('[data-scene]');
+            if (sc) this.timelines.set(s, { kind: 'scene', tl: buildScene(sc, SCENES[sc.dataset.scene]) });
+        });
+        const tlSlide = document.getElementById('timelineSvg').closest('.slide');
+        this.timelines.set(tlSlide, { kind: 'timeline', tl: buildTimeline() });
+
+        this.setupStageScale();
+        this.setupNav();
+        const start = parseInt(location.hash.slice(1), 10);
+        this.show(Number.isFinite(start) ? start - 1 : 0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale();
+        addEventListener('resize', scale);
+    }
+    setupNav() {
+        const editing = (e) => document.body.classList.contains('editing') && e.target.isContentEditable;
+        document.addEventListener('keydown', (e) => {
+            if (editing(e)) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.next(); }
+            else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+        let wheelLock = 0;
+        addEventListener('wheel', (e) => {
+            if (document.body.classList.contains('editing')) return;
+            const now = Date.now();
+            if (now < wheelLock || Math.abs(e.deltaY) < 25) return;
+            wheelLock = now + 800;
+            e.deltaY > 0 ? this.next() : this.prev();
+        }, { passive: true });
+        let tx = 0, ty = 0;
+        addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+        addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? this.next() : this.prev();
+        });
+        document.getElementById('prevBtn').onclick = () => this.prev();
+        document.getElementById('nextBtn').onclick = () => this.next();
+        addEventListener('hashchange', () => {
+            const n = parseInt(location.hash.slice(1), 10);
+            if (Number.isFinite(n) && n - 1 !== this.current) this.show(n - 1);
+        });
+    }
+    next() { this.show(this.current + 1); }
+    prev() { this.show(this.current - 1); }
+    show(i) {
+        i = Math.max(0, Math.min(i, this.slides.length - 1));
+        if (i === this.current) return;
+        this.current = i;
+        this.slides.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('visible', k === i); });
+        // stop the old loop, start this slide's loop
+        if (this.token) this.token.alive = false;
+        this.token = { alive: true };
+        const entry = this.timelines.get(this.slides[i]);
+        if (entry) {
+            const tok = this.token;
+            entry.kind === 'scene' ? sleep(600).then(() => tok.alive && runLoop(entry.tl, tok)) : entry.tl.run(tok);
+        }
+        document.getElementById('slideCount').textContent = `${i + 1} / ${this.slides.length}`;
+        document.getElementById('progress').style.width = ((i + 1) / this.slides.length * 100) + '%';
+        history.replaceState(null, '', '#' + (i + 1));
+    }
+}
+
+/* ===========================================================
+   INLINE EDITOR
+   Elements marked data-edit become editable. Only text you actually
+   change is saved to localStorage, keyed by the ORIGINAL text it
+   replaced (not by position), so adding or removing elements in the
+   file never shifts saved edits onto the wrong text. If the file's
+   original text changes, the old edit for it is simply ignored.
+   Ctrl/⌘+S downloads an updated copy of this file.
+   =========================================================== */
+const STORE_KEY = 'uai-det-prob-edits-v2';
+try { localStorage.removeItem('uai-det-prob-edits-v1'); } catch (e) {}  // old position-based format
+const hashText = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const editor = {
+    isActive: false,
+    originals: new Map(),   // element -> { key, html } captured at page load
+    els: () => [...document.querySelectorAll('[data-edit]')],
+    index() {
+        const seen = {};
+        this.els().forEach(el => {
+            const slide = this.slideNo(el);
+            const base = slide + ':' + hashText(el.innerHTML.trim());
+            seen[base] = (seen[base] || 0) + 1;          // disambiguate identical text on one slide
+            this.originals.set(el, { key: base + ':' + seen[base], html: el.innerHTML });
+        });
+    },
+    slideNo: (el) => [...document.querySelectorAll('.slide')].indexOf(el.closest('.slide')) + 1,
+    restore() {
+        this.index();
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+            this.originals.forEach(({ key }, el) => { if (saved[key] != null) el.innerHTML = saved[key]; });
+        } catch (e) { /* ignore corrupt storage */ }
+    },
+    save() {
+        const out = {};
+        this.originals.forEach(({ key, html }, el) => { if (el.innerHTML !== html) out[key] = el.innerHTML; });
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); } catch (e) {}
+    },
+    toggleEditMode(force) {
+        this.isActive = force ?? !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.els().forEach(el => el.contentEditable = this.isActive ? 'true' : 'false');
+        if (!this.isActive) { this.save(); fitCaptions(); document.getElementById('editToggle').classList.remove('show'); }
+    },
+    download() {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        // scenes and timeline are rebuilt by JS on load; empty them
+        clone.querySelectorAll('[data-scene]').forEach(el => el.innerHTML = '');
+        const tl = clone.querySelector('#timelineSvg'); if (tl) tl.innerHTML = '';
+        clone.querySelectorAll('.slide').forEach(s => s.classList.remove('active', 'visible'));
+        // drop runtime-only state that JS recomputes on load
+        ['#deckStage', '#progress'].forEach(sel => { const el = clone.querySelector(sel); if (el) el.removeAttribute('style'); });
+        clone.querySelectorAll('.caption').forEach(el => el.removeAttribute('style'));
+        clone.querySelectorAll('.cap.tall').forEach(el => el.classList.remove('tall'));
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = location.pathname.split('/').pop() || 'presentation.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+};
+
+(function setupEditing() {
+    editor.restore();
+    const toggle = document.getElementById('editToggle');
+    const hotzone = document.querySelector('.edit-hotzone');
+    let hideTimeout = null;
+    toggle.addEventListener('click', () => editor.toggleEditMode());
+    hotzone.addEventListener('click', () => editor.toggleEditMode());
+    hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); toggle.classList.add('show'); });
+    hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) toggle.classList.remove('show'); }, 400); });
+    toggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+    toggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) toggle.classList.remove('show'); }, 400); });
+    document.addEventListener('input', () => editor.isActive && editor.save());
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.download(); return; }
+        if (e.target.isContentEditable) { if (e.key === 'Escape') editor.toggleEditMode(false); return; }
+        if (e.key === 'e' || e.key === 'E') editor.toggleEditMode();
+        else if (e.key === 'Escape' && editor.isActive) editor.toggleEditMode(false);
+    });
+})();
+
+/* ===========================================================
+   BOOT — wait for fonts so caption fitting measures real text
+   =========================================================== */
+window.deck = new SlidePresentation();
+fitCaptions();
+if (document.fonts) {
+    document.fonts.ready.then(fitCaptions);
+    document.fonts.addEventListener('loadingdone', fitCaptions);
+}
+addEventListener('load', fitCaptions);
+</script>
+
+
+</body></html>
