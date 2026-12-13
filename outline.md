@@ -56,8 +56,10 @@ Create the following animation:
 
 -   On the left, vertically place three instances of the Admin image. The top Admin image is unchanged (possibly scaled down in size) from the previous slide. The two new Admin images each have their arms and hands in new and unique positions.
 -   On the right, place one instance of the AI image.
--   Each Admin asks the AI the same question, "How many students enrolled last year?". The question should appear on above an arrow going from an Admin to the AI.
--   Have the AI respond to each Admin with an arrow going from the AI to that Admin. The top Admin receives "1000", the next down "986", and the bottom one "1023".
+-   Have the top Admin ask the AI the question, "How many students enrolled last year?". The question should appear on above an arrow going from an Admin to the AI.
+-   Have the AI respond to this Admin with an arrow going from the AI to that Admin. The top Admin receives "1000".
+-   Keeping the first interaction visible, have the next Admin down ask the same question and receive the response "986".
+-   Keeping the first and second interactions visible, have the bottom Admin ask the same question and receive the response "1023".
 -   The animation should continually loop.
 
 ## Bottom 20% (Actual Text)
@@ -69,7 +71,7 @@ You're not the only curious administrator at your college. Several colleagues al
 
 ## Top 80%
 
-Starting with the animation used on the slide titled "Scenario", add the appearance of a thought bubble between the AI receiving the Admin's question and it responding with the number 1000.
+Starting with the animation used on the slide titled "Scenario", add the appearance of a thought bubble between the AI receiving the Admin's question and it responding with the number 1000. This animation should continually loop.
 
 ## Bottom 20% (Actual Text)
 
@@ -87,6 +89,7 @@ Starting from the animation used on the slide titled "AI Hallucinations?":
 -   Have the AI send a request to run a calculation over the Database, which can be shown with the text `len(enrollment_list)`. The list is a vertical list of names.
 -   The text `len(enrollment_list)` next fades into the number 1000, which is sent back to the AI.
 -   As before, the AI then returns "1000" to the Admin.
+-   This animation should continually loop.
 
 ## Bottom 20% (Actual Text)
 
@@ -97,77 +100,109 @@ While hallucinations were common in the first LLMs, today's systems perform what
 
 ## Top 80%
 
+Create the following animation:
+
+-   On the left, place one instance of the Admin image.
+-   On the right, place one instance of the AI image.
+-   Have the Admin ask the AI the question, "How many students enrolled last year?". The question should appear on above an arrow going from the Admin to the AI.
+-   Have the AI respond to the Admin with the answer, "1000". The response should appear as an arrow going from the AI to the Admin.
+-   The animation should continually loop.
+
 ## Bottom 20% (Actual Text)
 
+AI has chosen to use a tool called `len`, which is a _deterministic program_. It follows a well-defined set of steps to calculate the number of lines in the college's enrollment list. Deterministic means that no matter how many times that `len` is run on the input list, you'll always get the same answer.
 
 
-# Slide: ...
+# Slide: Wrong Hypothesis
 
 ## Top 80%
 
+Repeat the animation used on the slide titled "Surprise!". Except that:
+
+-   The AI's thought bubble should appear between an Admin's question and the AI's response. The thought bubble should contain the word "Plan". 
+-   The thought bubble should disappear before the next Admin sends its question.
+
+The animation should continually loop.
+
 ## Bottom 20% (Actual Text)
 
-# Slide: ...
+If we're using an AI that performs reasoning isn't hallucinating a number, there must be something else happening that causes different administrators to get different answers from this AI. Let's dig deeper into how the AI works.
+
+
+# Slide: Different Prompts?
 
 ## Top 80%
 
+Repeat the animation used on the slide titled "Wrong Hypothesis". Except that the Admin questions are as follows:
+
+-   The top Admin asks the original question, "How many students enrolled last year?"
+-   The middle Admin asks, "What was last year's enrollment?"
+-   The bottom Admin asks, "For last year, the enrollment was"
+
+The AI responses are unchanged, and the animation should continually loop.
+
 ## Bottom 20% (Actual Text)
 
-# Slide: ...
+There are many ways to request last year's enrollment. Perhaps the different Admins asked slightly different questions that led to the different answers.
+
+
+# Slide: Semantic Match
 
 ## Top 80%
 
+Repeat the animation used on the slide titled "Different Prompts" except that the AI's thought bubble displays "Generate a plan to get last year's enrollment number."
+
 ## Bottom 20% (Actual Text)
 
-# Slide: ...
+Despite the different wording, AI focuses the questions meaning. Like you and I would do, the AI interprets the different questions as all asking the same thing. For each prompt, the AI generates a plan to get last year's enrollment number. Again, our hypothesis is wrong.
+
+
+# Slide: An Incomplete Specification
 
 ## Top 80%
 
+Create a table labeled "Enrollment list for last year" containing the following information:
+
+| Student Name | Start Date | End Date |
+| --- | --- | --- |
+| Abe | 9/1/2025 | 3/15/2026 |
+| Kenzou | 9/1/2025 | 5/31/2026 |
+| Zinari | 1/1/2026 | 5/31/2026 |
+
+
 ## Bottom 20% (Actual Text)
 
-# Slide: ...
+While we've eliminated several hypotheses, we haven't asked whether the AI's plans are all the same. When could the _same intention_ (i.e., to compute last year's enrollment number) cause AI to generate _different plans_? When we haven't fully specified what we want the AI (or a human) to do.
+
+Look at the enrollment list. Can you definitely say what was the college's enrollment during the academic year 2025-2026 without stating a particular date?
+
+
+# Slide: Random Choice
 
 ## Top 80%
 
+Repeat the animation used on the slide titled "Semantic Match" except that the AI's thought bubble displays the following after each Admin's question:
+
+-   After the top Admin's question, the AI's thought bubble says "Compute enrollment on 9/1/2025."
+-   After the middle Admin's question, the AI's thought bubble says "Compute enrollment on 1/1/2026."
+-   After the bottom Admin's question, the AI's thought bubble says "Compute enrollment on 5/31/2026."
+
 ## Bottom 20% (Actual Text)
 
-# Slide: ...
+Recall that LLMs generate text (like a plan) by repeatedly making a random choice about the next word given the context of the proceeding words. From its training, the AI knows that you compute enrollment on a particular date, and the deterministic program needs to know that date to complete its work. So, the AI randomly picks one of the several sensible dates that it knows from its training. 
 
-## Top 80%
+When randomness is involved, you get a _probabilistic program_. Such programs are commonly used in modeling the real world and decision-making under uncertainty. In our problem, the AI had to turn an uncertainty into a certainty to produce a single enrollment number.
 
-## Bottom 20% (Actual Text)
 
-----
-----
+# Slide: Summary
 
-# Outline
+You now understand how generative AI's probabilistic nature (i.e., the use of random choice) can lead to different answers to the same question from different people (or the same person at different times).
 
-**Setup**
+When you want an exact answer to a computable problem, you should use a deterministic program. You can ask an AI to write that program for you, and you should review its work to verify that the program does what you think it does. This is the easiest way to catch any decisions that the AI made that you didn't explicitly state in your prompt.
 
-Start with a question: Use the enrollment computation, and ask what prompt they would use to get this question answered.
+When you're looking for new ideas or a general explanation to some concept, it is fine to rely solely on generative AI's probabilistic nature.
 
-Tell story of several smart college administrators learning to use AI in their daily work. They were together each trying their prompt on a made-up set of data files. In comparing the AI's response to their prompts, the group got several different answers. This alarmed the group. Why?
 
-This simple question should highlight two issues:
+# Slide: Credits
 
-1.  We know that there should be a correct answer. At any point in time at a college, there is a countable enrollment number. 
-
-2.  We need to understand how a single AI model can generate several answers.
-
-**Counting**
-
-Deterministic explanation ... 
-
-**Generating**
-
-What are the possible reasons for generating several answers?
-
--   It's possible that an AI made a mistake. Perhaps, it hallucinated and made up a number. While this was a likely outcome in early generative AI systems, it is less likely today because current models are built to "reason" when given a complex question.
-
-    - Explain what this means: They'll first build a plan and a way to check their generated answers. They'll perform these checks, which helps catch errors. In the case of a failed check, they'll analyze their work to identify what might have gone wrong, and then iterate until their work passes their verification tests.
-
--   It's possible that the AI did something sensible ... probabilistic ...
-
-# Slide N: Credits
-
-TBW.
+TBW
