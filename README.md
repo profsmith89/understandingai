@@ -32,7 +32,7 @@ There is nothing to install or build. Open `deterministic-and-probabilistic.html
 
 To move through the deck:
 
-- **Keyboard:** ← / → or the space bar (Home and End jump to the first and last slides)
+- **Keyboard:** ← / → or the space bar (Home and End jump to the first and last slides). On slides 3–12, `L` switches between the caption below the animation and the caption beside it in larger type (the layout button next to ‹ › does the same, including on touch screens)
 - **Mouse or trackpad:** scroll, or use the ‹ › buttons in the bottom-right corner
 - **Phone or tablet:** swipe left or right
 - **Direct link:** add `#N` to the address to open slide N (for example, `#7`)
